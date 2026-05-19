@@ -16,11 +16,14 @@ class DatabaseSeeder extends Seeder
             BookSeeder::class,
         ]);
 
-        // Create admin user
-        User::factory()->create([
-            'name' => 'Admin User',
-            'email' => 'admin@pageturner.com',
+        // Create or update admin user
+        User::updateOrCreate([
+            'email' => 'andre.l.dulay@pageturner.com',
+        ], [
+            'name' => 'Andre Louie Dulay',
             'role' => 'admin',
+            'password' => \Illuminate\Support\Facades\Hash::make('password'),
+            'email_verified_at' => now(),
         ]);
 
         // Create customer users

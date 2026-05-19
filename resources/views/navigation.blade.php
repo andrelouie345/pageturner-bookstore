@@ -15,7 +15,8 @@
                     
                     @auth
                         @if(auth()->user()->isAdmin())
-                            <a href="{{ route('admin.books.create') }}" class="nav-link">Add Book</a>
+                            <a href="{{ route('admin.dashboard') }}" class="nav-link">Admin Dashboard</a>
+                            <a href="{{ route('admin.books.index') }}" class="nav-link">Manage Books</a>
                             <a href="{{ route('admin.categories.create') }}" class="nav-link">Add Category</a>
                         @endif
                     @endauth
@@ -108,11 +109,11 @@
                 @auth
                     @if(auth()->user()->isAdmin())
                         <a href="{{ route('admin.dashboard') }}" class="mobile-nav-link">Admin Dashboard</a>
+                        <a href="{{ route('admin.books.index') }}" class="mobile-nav-link">Manage Books</a>
                     @endif
                     <a href="{{ route('orders.index') }}" class="mobile-nav-link">My Orders</a>
                     <a href="{{ route('two-factor.setup') }}" class="mobile-nav-link">2FA Setup</a>
                     @if(auth()->user()->isAdmin())
-                        <a href="{{ route('admin.books.create') }}" class="mobile-nav-link">Add Book</a>
                         <a href="{{ route('admin.categories.create') }}" class="mobile-nav-link">Add Category</a>
                     @endif
                 @endauth

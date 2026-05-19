@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use App\Models\AuditLog;
@@ -19,7 +20,7 @@ class AuditLogMiddleware
         $response = $next($request);
 
         // Only log for state-changing requests (POST, PUT, PATCH, DELETE)
-        if (!in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'])) {
+        if (! in_array($request->method(), ['POST', 'PUT', 'PATCH', 'DELETE'])) {
             return $response;
         }
 
@@ -36,14 +37,35 @@ class AuditLogMiddleware
         // Log successful requests
         if ($response->status() < 400) {
             try {
+                $model = $this->getRouteModel($request);
+                $oldValues = $this->getOldValues($request, $model);
+                $newValues = $this->getNewValues($request, $model);
+                $metadata = $this->getMetadata($request);
+                $checksum = hash('sha256', json_encode([
+                    'user_id' => $request->user()->id,
+                    'event' => $this->getEvent($request),
+                    'model_type' => $this->getModelType($request),
+                    'model_id' => $this->getModelId($request),
+                    'old_values' => $oldValues,
+                    'new_values' => $newValues,
+                    'metadata' => $metadata,
+                ]));
+
                 AuditLog::create([
                     'user_id' => $request->user()->id,
                     'action' => $request->method(),
+                    'event' => $this->getEvent($request),
                     'model_type' => $this->getModelType($request),
                     'model_id' => $this->getModelId($request),
+                    'auditable_type' => $this->getModelType($request),
+                    'auditable_id' => $this->getModelId($request),
                     'changes' => $this->getChanges($request),
+                    'old_values' => $oldValues,
+                    'new_values' => $newValues,
+                    'metadata' => $metadata,
                     'ip_address' => $request->ip(),
                     'description' => $this->getDescription($request),
+                    'checksum' => $checksum,
                 ]);
             } catch (\Exception $e) {
                 // Silently fail to prevent breaking the request
@@ -53,13 +75,37 @@ class AuditLogMiddleware
         return $response;
     }
 
-    /**
-     * Get the model type from the route
-     */
+    protected function getRouteModel(Request $request): ?Model
+    {
+        foreach ($request->route()->parameters() as $parameter) {
+            if ($parameter instanceof Model) {
+                return $parameter;
+            }
+        }
+
+        return null;
+    }
+
+    protected function getEvent(Request $request): string
+    {
+        return match ($request->method()) {
+            'POST' => 'created',
+            'PUT', 'PATCH' => 'updated',
+            'DELETE' => 'deleted',
+            default => 'modified',
+        };
+    }
+
     protected function getModelType(Request $request): ?string
     {
+        $model = $this->getRouteModel($request);
+
+        if ($model) {
+            return class_basename($model);
+        }
+
         $routeName = $request->route()->getName() ?? '';
-        
+
         if (str_contains($routeName, 'book')) {
             return 'Book';
         } elseif (str_contains($routeName, 'category')) {
@@ -73,14 +119,16 @@ class AuditLogMiddleware
         return null;
     }
 
-    /**
-     * Get the model ID from the route parameters
-     */
     protected function getModelId(Request $request): ?int
     {
+        $model = $this->getRouteModel($request);
+
+        if ($model) {
+            return (int) $model->getKey();
+        }
+
         $params = $request->route()->parameters();
 
-        // Try common parameter names
         foreach (['book', 'category', 'order', 'review', 'id'] as $param) {
             if (isset($params[$param])) {
                 return (int) $params[$param];
@@ -90,18 +138,72 @@ class AuditLogMiddleware
         return null;
     }
 
-    /**
-     * Get changes from request
-     */
+    protected function getOldValues(Request $request, ?Model $model): ?array
+    {
+        if ($model && in_array($request->method(), ['PUT', 'PATCH', 'DELETE'])) {
+            return $model->getOriginal();
+        }
+
+        return null;
+    }
+
+    protected function getNewValues(Request $request, ?Model $model): ?array
+    {
+        if ($model && in_array($request->method(), ['PUT', 'PATCH'])) {
+            return $this->redactValues($model->getAttributes());
+        }
+
+        return $this->redactValues($request->except(['_token', '_method', 'password', 'password_confirmation']));
+    }
+
     protected function getChanges(Request $request): string
     {
-        $changes = $request->except(['_token', '_method', 'password', 'password_confirmation']);
+        $changes = $this->redactValues($request->except(['_token', '_method', 'password', 'password_confirmation']));
         return json_encode($changes);
     }
 
-    /**
-     * Get human-readable description
-     */
+    protected function getSensitiveFields(): array
+    {
+        return [
+            'password',
+            'password_confirmation',
+            'remember_token',
+            'api_token',
+            'token',
+            'credit_card',
+            'card_number',
+            'cvv',
+            'ssn',
+            'bank_account',
+            'routing_number',
+        ];
+    }
+
+    protected function redactValues(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if (in_array($key, $this->getSensitiveFields(), true)) {
+                $data[$key] = '[REDACTED]';
+            } elseif (is_array($value)) {
+                $data[$key] = $this->redactValues($value);
+            }
+        }
+
+        return $data;
+    }
+
+    protected function getMetadata(Request $request): array
+    {
+        return [
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
+            'url' => $request->fullUrl(),
+            'method' => $request->method(),
+            'route_name' => $request->route()->getName(),
+            'query' => $request->query(),
+        ];
+    }
+
     protected function getDescription(Request $request): string
     {
         $method = $request->method();

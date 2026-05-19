@@ -149,6 +149,10 @@
                         <i class="fas fa-plus-circle text-green-600 text-2xl mb-2"></i>
                         <div class="text-green-600 font-semibold">Add New Book</div>
                     </a>
+                    <a href="{{ route('admin.books.index') }}" class="bg-indigo-50 p-4 rounded-lg text-center hover:bg-indigo-100 transition-colors">
+                        <i class="fas fa-file-export text-indigo-600 text-2xl mb-2"></i>
+                        <div class="text-indigo-600 font-semibold">Manage / Export Books</div>
+                    </a>
                     <a href="{{ route('admin.categories.create') }}" class="bg-orange-50 p-4 rounded-lg text-center hover:bg-orange-100 transition-colors">
                         <i class="fas fa-folder-plus text-orange-600 text-2xl mb-2"></i>
                         <div class="text-orange-600 font-semibold">Add Category</div>

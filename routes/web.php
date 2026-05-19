@@ -1,6 +1,10 @@
 <?php
+use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\BookImportExportController;
 use App\Http\Controllers\CartController;
+use App\Http\Controllers\OrderExportController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\OrderController;
@@ -19,6 +23,9 @@ Route::get('/books/{book}', [BookController::class, 'show'])->name('books.show')
 // Category browsing (public)
 Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
 Route::get('/categories/{category}', [CategoryController::class, 'show'])->name('categories.show');
+
+// Authentication routes
+require __DIR__.'/auth.php';
 
 // Shopping Cart Routes (public for viewing, auth required for modifying)
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
@@ -69,6 +76,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/orders/create', [OrderController::class, 'create'])->name('orders.create');
     Route::post('/orders', [OrderController::class, 'store'])->name('orders.store');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::get('/orders/{order}/invoice', [OrderExportController::class, 'invoice'])->name('orders.invoice');
 });
 
 // Admin-only routes
@@ -86,6 +94,10 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::get('/books/{book}/edit', [BookController::class, 'edit'])->name('books.edit');
     Route::put('/books/{book}', [BookController::class, 'update'])->name('books.update');
     Route::delete('/books/{book}', [BookController::class, 'destroy'])->name('books.destroy');
+    Route::get('/books/import/template', [BookImportExportController::class, 'downloadTemplate'])->name('books.import.template');
+    Route::post('/books/import', [BookImportExportController::class, 'import'])->name('books.import');
+    Route::get('/books/export', [BookImportExportController::class, 'export'])->name('books.export');
+    Route::get('/books/export/download/{filename}', [BookImportExportController::class, 'downloadQueuedExport'])->name('books.export.download');
     
     // Category Management
     Route::get('/categories', [AdminDashboardController::class, 'categories'])->name('categories.index');
@@ -102,12 +114,15 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('admin')->name('admin.'
     Route::get('/orders/{order}/edit', [OrderController::class, 'edit'])->name('orders.edit');
     Route::put('/orders/{order}', [OrderController::class, 'update'])->name('orders.update');
     Route::delete('/orders/{order}', [OrderController::class, 'destroy'])->name('orders.destroy');
-    
+    Route::get('/orders/export', [OrderExportController::class, 'export'])->name('orders.export');
+
     // Review Management
     Route::get('/reviews', [AdminDashboardController::class, 'reviews'])->name('reviews.index');
     Route::delete('/reviews/{review}', [AdminDashboardController::class, 'deleteReview'])->name('reviews.destroy');
+
+    // Audit Log and Backup Monitoring
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit.logs.index');
+    Route::get('/audit-logs/export', [AuditLogController::class, 'export'])->name('audit.logs.export');
+    Route::get('/backups', [BackupController::class, 'index'])->name('backups.index');
+    Route::post('/backups/run', [BackupController::class, 'run'])->name('backups.run');
 });
-
-require __DIR__.'/auth.php';
-require __DIR__.'/debug.php';
-

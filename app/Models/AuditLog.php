@@ -12,15 +12,25 @@ class AuditLog extends Model
     protected $fillable = [
         'user_id',
         'action',
+        'event',
         'model_type',
         'model_id',
+        'auditable_type',
+        'auditable_id',
         'changes',
+        'old_values',
+        'new_values',
+        'metadata',
+        'checksum',
         'ip_address',
         'description',
     ];
 
     protected $casts = [
         'changes' => 'json',
+        'old_values' => 'json',
+        'new_values' => 'json',
+        'metadata' => 'json',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
