@@ -13,7 +13,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             CategorySeeder::class,
-            BookSeeder::class,
+            MassBookSeeder::class,
         ]);
 
         // Create or update admin user

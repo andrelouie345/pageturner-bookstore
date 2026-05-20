@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use App\Models\Book;
 use App\Models\Order;
 use App\Models\Review;
+use App\Observers\BookObserver;
 use App\Policies\BookPolicy;
 use App\Policies\OrderPolicy;
 use App\Policies\ReviewPolicy;
@@ -146,5 +147,7 @@ class AppServiceProvider extends ServiceProvider
                 }),
             ];
         });
+
+        Book::observe(BookObserver::class);
     }
 }

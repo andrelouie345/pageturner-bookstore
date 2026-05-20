@@ -14,11 +14,21 @@ class Book extends Model
         'category_id',
         'title',
         'author',
+        'publisher',
+        'format',
         'isbn',
         'price',
         'stock_quantity',
         'description',
         'cover_image',
+        'published_at',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'published_at' => 'datetime',
+        'is_active' => 'boolean',
+        'price' => 'decimal:2',
     ];
 
     public function category()
